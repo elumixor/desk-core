@@ -6,7 +6,7 @@
   /**
    * The rows of a desk list under their group headings, one lit: the ⌘K palette and the `@` menu draw the same way.
    * Keys stay with the owner (an input keeps focus); `selected` is the lit row, which scrolls into view as it moves.
-   * A row carrying `data` is drawn with `lead` in place of its icon (given the icon's size) and `badge` after its label.
+   * A row carrying `data` is drawn with `lead` in place of its icon (given the icon slot's size) and `badge` after its label.
    */
   let {
     items,
@@ -54,7 +54,7 @@
         onclick={() => onpick(item)}
       >
         <span class="icon" style:color={item.tint}>
-          {#if item.glyph}<span class="glyph">{item.glyph}</span>{:else if typeof item.icon === "string"}<img src={item.icon} alt="" />{:else if Icon}<Icon size={dense ? 15 : 17} />{/if}
+          {#if lead && item.data !== undefined}{@render lead(item, dense ? 16 : 20)}{:else if item.glyph}<span class="glyph">{item.glyph}</span>{:else if typeof item.icon === "string"}<img src={item.icon} alt="" />{:else if Icon}<Icon size={dense ? 15 : 17} />{/if}
         </span>
         <span class="label"><Highlighted text={item.label} matches={item.matches} /></span>
         {#if badge && item.data !== undefined}{@render badge(item)}{/if}
