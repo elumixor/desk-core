@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import { isBlank } from "./blank";
   import type { Effort, Upload } from "./host";
 
   /** The model and effort a conversation runs with: what was asked for, else what it runs with anyway. */
@@ -213,9 +214,11 @@
     was?.onDismiss?.();
   };
 
+  /** Nothing typed: blank lines he typed count as typed, the browser's lone placeholder break does not. */
+  const blank = (box: HTMLElement) => isBlank(box.textContent ?? "", box.querySelectorAll("br").length, Boolean(box.querySelector(".inline-chip")));
   /** A true-empty element is what the CSS placeholder hooks on; a stray trailing `<br>` would hide it. */
   const settle = () => {
-    if (input && !input.textContent?.trim() && !input.querySelector(".inline-chip")) input.replaceChildren();
+    if (input && blank(input)) input.replaceChildren();
   };
   const selectionRange = () => {
     const sel = window.getSelection();
@@ -501,7 +504,7 @@
     const box = input;
     if (!key || !box) return;
     void loadDraft(key).then((stored) => {
-      if (!stored.length || box.textContent?.trim() || box.querySelector(".inline-chip")) return;
+      if (!stored.length || !blank(box)) return;
       put(box, stored);
       empty = false;
       settle();
