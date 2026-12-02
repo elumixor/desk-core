@@ -276,8 +276,7 @@
 
   /** A pasted screenshot is "image.png" to the browser: it reads as "Image", a named file as its name. */
   const imageLabel = (attachment: Attachment) => {
-    const name = attachment.name && !/^image\.\w+$/i.test(attachment.name) ? attachment.name : "Image";
-    return attachment.size ? `${name} · ${sizeOf(attachment.size)}` : name;
+    return attachment.name && !/^image\.\w+$/i.test(attachment.name) ? attachment.name : "Image";
   };
   const currentPreview = (span: HTMLElement) => {
     const chip = chips.get(span);
