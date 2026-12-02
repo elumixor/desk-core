@@ -50,7 +50,7 @@
 
   /** One stroke's width: a screenshot at 2x gets thicker marks than a small picture, so they read the same. */
   const unit = $derived(Math.max(1.5, Math.max(width, height) / 400));
-  const fontSize = $derived(unit * 9);
+  const fontSize = $derived(unit * 11);
   const measure = typeof document === "undefined" ? undefined : document.createElement("canvas").getContext("2d");
 
   onMount(() => {
@@ -106,10 +106,10 @@
     const length = Math.hypot(x2 - x1, y2 - y1) || 1;
     const [ux, uy] = [(x2 - x1) / length, (y2 - y1) / length];
     const [nx, ny] = [-uy, ux];
-    const head = Math.min(length * 0.5, unit * 8);
-    const half = head * 0.55;
-    const tail = unit * 0.35;
-    const neck = unit * 1.25;
+    const head = Math.min(length * 0.5, unit * 12);
+    const half = head * 0.6;
+    const tail = unit * 0.5;
+    const neck = unit * 2;
     const at = (along: number, side: number): string => `${x1 + ux * along + nx * side},${y1 + uy * along + ny * side}`;
     return [at(0, tail), at(length - head * 0.75, neck), at(length - head, half), `${x2},${y2}`, at(length - head, -half), at(length - head * 0.75, -neck), at(0, -tail)].join(" ");
   }
@@ -323,9 +323,9 @@
   {#if mark.kind === "arrow"}
     <polygon points={arrowPath(mark.from, mark.to)} fill={mark.color} stroke={mark.color} stroke-width={unit * 0.6} stroke-linejoin="round" />
   {:else if mark.kind === "rect"}
-    <rect x={Math.min(mark.from[0], mark.to[0])} y={Math.min(mark.from[1], mark.to[1])} width={Math.abs(mark.to[0] - mark.from[0])} height={Math.abs(mark.to[1] - mark.from[1])} rx={unit * 1.5} fill="none" stroke={mark.color} stroke-width={unit * 1.2} />
+    <rect x={Math.min(mark.from[0], mark.to[0])} y={Math.min(mark.from[1], mark.to[1])} width={Math.abs(mark.to[0] - mark.from[0])} height={Math.abs(mark.to[1] - mark.from[1])} rx={unit * 1.5} fill="none" stroke={mark.color} stroke-width={unit * 1.6} />
   {:else if mark.kind === "pen"}
-    <polyline points={mark.points.map((p) => p.join(",")).join(" ")} fill="none" stroke={mark.color} stroke-width={unit * 1.2} stroke-linecap="round" stroke-linejoin="round" />
+    <polyline points={mark.points.map((p) => p.join(",")).join(" ")} fill="none" stroke={mark.color} stroke-width={unit * 1.6} stroke-linecap="round" stroke-linejoin="round" />
   {:else}
     <text x={mark.at[0]} y={mark.at[1] + fontSize} font-family={FONT} font-size={fontSize} font-weight="700" fill={mark.color} stroke={outline(mark.color)} stroke-width={fontSize * 0.14} stroke-linejoin="round" paint-order="stroke">{mark.text}</text>
   {/if}
