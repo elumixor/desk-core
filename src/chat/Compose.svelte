@@ -33,6 +33,7 @@
   import { clearDraft, type DraftPart, loadDraft, saveDraft } from "./drafts";
   import { capital, modelName, sizeOf } from "./format";
   import { chatHost, type SlashCommand } from "./host";
+  import Annotate from "./Annotate.svelte";
   import Icon from "./Icon.svelte";
   import { el, iconNode } from "./icons";
   import Rings, { type RingMenu } from "./Rings.svelte";
@@ -151,6 +152,9 @@
   let vimCaret = $state<CaretBox | null>(null);
   let empty = $state(true);
   let dropping = $state(false);
+  /** The picture chip pointed at, for its larger look, and the one opened to mark up. */
+  let peek = $state<{ src: string; rect: DOMRect } | undefined>();
+  let marking = $state<{ span: HTMLElement; src: string } | undefined>();
 
   $effect(() => {
     const box = input;
@@ -187,6 +191,10 @@
 
   /** Says something else in the empty box for a while; none puts the usual words back. */
   export const setPlaceholder = (text?: string) => (shownPlaceholder = text);
+  const toBody = (node: HTMLElement) => {
+    document.body.append(node);
+    return { destroy: () => node.remove() };
+  };
   export const setNote = (text: string) => (note = text);
   export const focus = () => input?.focus();
   export const refreshPrefs = () => (prefsShown = prefs?.());
@@ -242,9 +250,19 @@
       chip.kind === "text"
         ? [iconNode("file", 11), el("span", {}, `Pasted text · ${chip.text.length.toLocaleString()} chars`)]
         : chip.kind === "image"
-          ? [el("img", { src: chip.attachment.preview, alt: "" })]
+          ? [el("img", { src: chip.attachment.preview, alt: "" }), el("span.chip-label", {}, imageLabel(chip.attachment))]
           : [iconNode("file", 11), el("span", {}, `${chip.attachment.name ?? "file"} · ${sizeOf(chip.attachment.size ?? 0)}`)];
     const span = el("span", { class: `chip inline-chip ${chip.kind}`, contenteditable: "false" }, ...body);
+    if (chip.kind === "image") {
+      span.title = "click to mark up";
+      span.addEventListener("mouseenter", () => (peek = { src: currentPreview(span), rect: span.getBoundingClientRect() }));
+      span.addEventListener("mouseleave", () => (peek = undefined));
+      span.addEventListener("click", (event) => {
+        if ((event.target as HTMLElement).closest(".chip-remove")) return;
+        peek = undefined;
+        marking = { span, src: currentPreview(span) };
+      });
+    }
     const remove = el("button.chip-remove", { type: "button", tabindex: -1, title: "remove", onmousedown: (e: Event) => e.preventDefault() }, iconNode("x", 10));
     remove.addEventListener("click", () => {
       span.remove();
@@ -254,6 +272,33 @@
     span.append(remove);
     chips.set(span, chip);
     return span;
+  }
+
+  /** A pasted screenshot is "image.png" to the browser: it reads as "Image", a named file as its name. */
+  const imageLabel = (attachment: Attachment) => {
+    const name = attachment.name && !/^image\.\w+$/i.test(attachment.name) ? attachment.name : "Image";
+    return attachment.size ? `${name} · ${sizeOf(attachment.size)}` : name;
+  };
+  const currentPreview = (span: HTMLElement) => {
+    const chip = chips.get(span);
+    return chip?.kind === "image" ? chip.attachment.preview : "";
+  };
+
+  /** The marked-up picture takes the chip's place, same spot in the message. */
+  function marked(png: string) {
+    const target = marking;
+    marking = undefined;
+    const chip = target && chips.get(target.span);
+    if (!target || chip?.kind !== "image") return;
+    const data = png.slice(png.indexOf(",") + 1);
+    const name = chip.attachment.name?.replace(/\.\w+$/, ".png");
+    const attachment: Attachment = { media_type: "image/png", data, preview: png, name, size: Math.floor((data.length * 3) / 4) };
+    chips.set(target.span, { kind: "image", attachment });
+    target.span.querySelector("img")?.setAttribute("src", png);
+    const label = target.span.querySelector(".chip-label");
+    if (label) label.textContent = imageLabel(attachment);
+    keepDraft();
+    input?.focus();
   }
 
   /** Drops a chip at the caret (or the end), with room for the caret right after it. */
@@ -707,7 +752,20 @@
   {/if}
 </footer>
 
+{#if peek && !marking}
+  {@const below = peek.rect.top < 320}
+  <div class="chip-peek" use:toBody class:below style:left="{Math.min(Math.max(peek.rect.left + peek.rect.width / 2, 220), innerWidth - 220)}px" style:top="{below ? peek.rect.bottom + 8 : peek.rect.top - 8}px">
+    <img src={peek.src} alt="" />
+  </div>
+{/if}
+{#if marking}
+  <Annotate src={marking.src} ondone={marked} oncancel={() => ((marking = undefined), input?.focus())} />
+{/if}
+
 <style>
+  .chip-peek { position: fixed; z-index: 1000; transform: translate(-50%, -100%); padding: 4px; border-radius: 10px; background: var(--surface); box-shadow: var(--float-shadow); pointer-events: none; }
+  .chip-peek.below { transform: translate(-50%, 0); }
+  .chip-peek img { display: block; max-width: min(420px, 90vw); max-height: 300px; border-radius: 6px; }
   .vim-row { position: relative; }
   .vim-block { caret-color: transparent; }
   .vim-caret { position: absolute; border-radius: 2px; background: var(--ink-30); pointer-events: none; }
