@@ -272,7 +272,6 @@
     const sel = window.getSelection();
     sel?.removeAllRanges();
     sel?.addRange(after);
-    input?.normalize();
     settle();
     input?.focus();
     keepDraft();
@@ -411,8 +410,9 @@
     active = 0;
   }
 
+  // Never `normalize()` the box: Chrome keeps the placeholder after a final line break as its own text node, and
+  // merged into the text it reads as a typed line (an extra blank line, and the next Shift+Enter does nothing).
   function typed() {
-    input?.normalize();
     settle();
     keepDraft();
     if (vimLayer && vimLayer.mode !== "insert") return closeMenu();
